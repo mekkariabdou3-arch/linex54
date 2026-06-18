@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم | دك نخدمو وندزولك</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* ===== الأنماط العامة ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', 'Segoe UI', sans-serif; }
+        body { min-height: 100vh; background: linear-gradient(145deg, #f0f4ff, #e6edf8); padding: 20px; }
+        
+        /* ===== الهيدر ===== */
+        .admin-header {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 20px 30px;
+            max-width: 1200px;
+            margin: 0 auto 25px;
+            box-shadow: 0 4px 20px rgba(37, 99, 235, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            border: 1px solid rgba(37, 99, 235, 0.06);
+        }
+        .admin-header .logo-area { display: flex; align-items: center; gap: 12px; }
+        .admin-header .logo-area svg { width: 45px; height: 45px; }
+        .admin-header .logo-area h2 { font-size: 20px; font-weight: 800; color: #0b1a33; }
+        .admin-header .logo-area h2 span { color: #2563eb; }
+        .admin-header .admin-info { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .admin-header .admin-info .admin-badge {
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .admin-header .admin-info .admin-badge i { color: #22c55e; font-size: 11px; margin-left: 5px; }
+        .admin-header .admin-info .logout-btn {
+            background: #fee2e2;
+            color: #dc2626;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Tajawal', sans-serif;
+        }
+        .admin-header .admin-info .logout-btn:hover { background: #fecaca; transform: scale(1.02); }
+
+        /* ===== الإحصائيات ===== */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            max-width: 1200px;
+            margin: 0 auto 25px;
+        }
+        .stat-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 22px 25px;
+            box-shadow: 0 4px 20px rgba(37, 99, 235, 0.06);
+            border: 1px solid rgba(37, 99, 235, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: 0.25s;
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(37, 99, 235, 0.10); }
+        .stat-card .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .stat-card .stat-icon.blue { background: #dbeafe; color: #2563eb; }
+        .stat-card .stat-icon.green { background: #dcfce7; color: #22c55e; }
+        .stat-card .stat-icon.yellow { background: #fef3c7; color: #f59e0b; }
+        .stat-card .stat-icon.purple { background: #ede9fe; color: #8b5cf6; }
+        .stat-card .stat-info h3 { font-size: 26px; font-weight: 800; color: #0b1a33; }
+        .stat-card .stat-info p { font-size: 14px; color: #6b7a99; font-weight: 500; }
+
+        /* ===== الجدول ===== */
+        .table-container {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 25px 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            box-shadow: 0 4px 20px rgba(37, 99, 235, 0.06);
+            border: 1px solid rgba(37, 99, 235, 0.06);
+        }
+        .table-container .table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .table-container .table-header .left-side { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
+        .table-container .table-header h3 { font-size: 20px; font-weight: 700; color: #0b1a33; }
+        .table-container .table-header h3 i { color: #2563eb; margin-left: 8px; }
+        .table-container .table-header .search-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fafbff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 40px;
+            padding: 8px 18px;
+        }
+        .table-container .table-header .search-box i { color: #8899bb; }
+        .table-container .table-header .search-box input {
+            border: none;
+            background: transparent;
+            padding: 6px 0;
+            font-size: 14px;
+            color: #0b1a33;
+            outline: none;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        .export-btn {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.25s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Tajawal', sans-serif;
+        }
+        .export-btn:hover { background: #1d4ed8; transform: scale(1.02); box-shadow: 0 4px 20px rgba(37, 99, 235, 0.30); }
+        .export-btn.loading { opacity: 0.7; pointer-events: none; }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        table thead { background: #f8faff; border-radius: 12px; }
+        table thead th {
+            padding: 14px 16px;
+            text-align: right;
+            font-weight: 700;
+            color: #1e2a4a;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f4fa;
+            color: #1e2a4a;
+            font-weight: 500;
+        }
+        table tbody tr:hover { background: #fafbff; }
+        table tbody .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        table tbody .status.active { background: #dcfce7; color: #16a34a; }
+        table tbody .status.inactive { background: #fee2e2; color: #dc2626; }
+        table tbody .status i { font-size: 8px; }
+        table tbody .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        table tbody .actions button {
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: 'Tajawal', sans-serif;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        table tbody .actions .edit { background: #dbeafe; color: #2563eb; }
+        table tbody .actions .edit:hover { background: #bfdbfe; }
+        table tbody .actions .delete { background: #fee2e2; color: #dc2626; }
+        table tbody .actions .delete:hover { background: #fecaca; }
+        table tbody .actions .pdf { background: #fef3c7; color: #d97706; }
+        table tbody .actions .pdf:hover { background: #fde68a; }
+        table tbody .actions .pdf.loading { opacity: 0.6; pointer-events: none; }
+        table tbody .actions .preview { background: #dbeafe; color: #2563eb; }
+        table tbody .actions .preview:hover { background: #bfdbfe; }
+
+        .loading-message {
+            text-align: center;
+            padding: 40px;
+            color: #6b7a99;
+            font-size: 18px;
+        }
+        .loading-message i { font-size: 40px; color: #2563eb; display: block; margin-bottom: 15px; }
+
+        /* ===== نافذة المعاينة ===== */
+        .preview-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+        .preview-overlay.active { display: flex; }
+        .preview-box {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 30px;
+            max-width: 550px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+            position: relative;
+        }
+        .preview-box .close-preview {
+            position: sticky;
+            top: 0;
+            float: left;
+            background: #fee2e2;
+            color: #dc2626;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        .preview-box .close-preview:hover { background: #fecaca; transform: scale(1.05); }
+        .preview-box .preview-title { text-align: center; font-size: 18px; font-weight: 700; color: #0b1a33; margin-bottom: 20px; }
+        .preview-box .preview-title span { color: #2563eb; }
+
+        .preview-actions { display: flex; gap: 12px; margin-top: 20px; }
+        .preview-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: 'Tajawal', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .preview-actions .download-pdf { background: #2563eb; color: #fff; }
+        .preview-actions .download-pdf:hover { background: #1d4ed8; transform: scale(1.02); }
+        .preview-actions .close-preview-btn { background: #f1f4fa; color: #1e2a4a; }
+        .preview-actions .close-preview-btn:hover { background: #e2e8f0; }
+
+        .custom-notification {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 14px 28px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 15px;
+            z-index: 99999;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            animation: slideUp 0.4s ease;
+            font-family: 'Tajawal', sans-serif;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateX(-50%) translateY(30px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* ============================================================
+           ===== أنماط بطاقة PDF (تستغل كامل الصفحة) =====
+           ============================================================ */
+        
+        /* حاوية خارجية لتحويل html2pdf */
+        .pdf-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            min-height: 100vh;
+            padding: 20px;
+            background: #ffffff;
+        }
+
+        /* البطاقة الرئيسية */
+        .pdf-card {
+            width: 100%;
+            max-width: 500px;
+            padding: 30px 28px;
+            background: #ffffff;
+            border-radius: 20px;
+            border: 1px solid #e8edf5;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+            font-family: 'Tajawal', Arial, sans-serif;
+            direction: rtl;
+            text-align: center;
+            margin: 0 auto;
+        }
+
+        /* رأس البطاقة */
+        .pdf-card .pdf-header {
+            text-align: center;
+            border-bottom: 2px solid #eef2f8;
+            padding-bottom: 18px;
+            margin-bottom: 22px;
+        }
+        .pdf-card .pdf-header .pdf-logo {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .pdf-card .pdf-header .pdf-logo svg {
+            width: 60px;
+            height: 60px;
+            display: block;
+        }
+        .pdf-card .pdf-header h2 {
+            color: #0b1a33;
+            font-size: 22px;
+            font-weight: 800;
+            margin: 0;
+        }
+        .pdf-card .pdf-header h2 span { color: #2563eb; }
+        .pdf-card .pdf-header p {
+            color: #6b7a99;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 4px 0 0;
+            letter-spacing: 1.5px;
+        }
+
+        /* الصورة الرمزية */
+        .pdf-card .pdf-avatar {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .pdf-card .pdf-avatar .avatar-circle {
+            background: #dbeafe;
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            border: 3px solid #2563eb;
+        }
+        .pdf-card .pdf-avatar .avatar-circle i {
+            font-size: 34px;
+            color: #2563eb;
+        }
+        .pdf-card .pdf-avatar h3 {
+            color: #0b1a33;
+            font-size: 20px;
+            font-weight: 700;
+            margin: 10px 0 4px;
+        }
+        .pdf-card .pdf-avatar .pdf-status {
+            padding: 4px 20px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .pdf-card .pdf-avatar .pdf-status.active {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+        .pdf-card .pdf-avatar .pdf-status.inactive {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        /* معلومات المستخدم */
+        .pdf-card .pdf-info {
+            background: #f7faff;
+            border-radius: 14px;
+            padding: 18px 20px;
+            margin: 16px 0;
+            text-align: right;
+        }
+        .pdf-card .pdf-info table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .pdf-card .pdf-info table td {
+            padding: 7px 0;
+            border: none;
+        }
+        .pdf-card .pdf-info .label {
+            color: #6b7a99;
+            font-weight: 500;
+            width: 36%;
+            text-align: right;
+        }
+        .pdf-card .pdf-info .value {
+            font-weight: 600;
+            color: #0b1a33;
+            text-align: left;
+            padding-right: 10px;
+        }
+
+        /* روابط التواصل */
+        .pdf-card .pdf-social {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin: 16px 0;
+            padding: 12px 0;
+            border-top: 1px solid #eef2f8;
+            border-bottom: 1px solid #eef2f8;
+            flex-wrap: wrap;
+        }
+        .pdf-card .pdf-social .social-item {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #1e2a4a;
+        }
+        .pdf-card .pdf-social .social-item .fab {
+            font-size: 20px;
+        }
+        .pdf-card .pdf-social .social-item .fa-facebook { color: #1877f2; }
+        .pdf-card .pdf-social .social-item .fa-instagram { color: #e4405f; }
+
+        /* تذييل البطاقة */
+        .pdf-card .pdf-footer {
+            text-align: center;
+            margin-top: 16px;
+            color: #a0b2cc;
+            font-size: 11px;
+            border-top: 1px solid #eef2f8;
+            padding-top: 14px;
+        }
+        .pdf-card .pdf-footer i {
+            color: #2563eb;
+            margin-left: 4px;
+        }
+
+        /* ===== حاوية PDF مؤقتة ===== */
+        #pdfTempContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0;
+            pointer-events: none;
+            overflow: auto;
+            background: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        #pdfTempContainer.visible {
+            z-index: 99998;
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ===== استجابة ===== */
+        @media (max-width: 600px) {
+            .admin-header { padding: 15px 18px; }
+            .admin-header .logo-area h2 { font-size: 16px; }
+            .stats { grid-template-columns: 1fr 1fr; }
+            .stat-card { padding: 16px 18px; }
+            .stat-card .stat-info h3 { font-size: 20px; }
+            .table-container { padding: 18px 15px; }
+            table { font-size: 12px; }
+            table thead th, table tbody td { padding: 10px 8px; }
+            table tbody .actions button { font-size: 10px; padding: 4px 8px; }
+            .preview-box { padding: 20px; margin: 10px; }
+            .preview-actions { flex-direction: column; }
+            .pdf-card { padding: 20px 16px; }
+            .pdf-card .pdf-social { flex-direction: column; align-items: center; gap: 8px; }
+            #pdfTempContainer { padding: 10px; }
+        }
+        @media (max-width: 400px) {
+            .stats { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== الهيدر ===== -->
+<header class="admin-header">
+    <div class="logo-area">
+        <svg width="45" height="45" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#000000">
+            <path d="M512 960c-92.8 0-160-200-160-448S419.2 64 512 64s160 200 160 448-67.2 448-160 448z m0-32c65.6 0 128-185.6 128-416S577.6 96 512 96s-128 185.6-128 416 62.4 416 128 416z" fill="#050D42"/>
+            <path d="M124.8 736c-48-80 92.8-238.4 307.2-363.2S852.8 208 899.2 288 806.4 526.4 592 651.2 171.2 816 124.8 736z m27.2-16c33.6 57.6 225.6 17.6 424-97.6S905.6 361.6 872 304 646.4 286.4 448 401.6 118.4 662.4 152 720z" fill="#050D42"/>
+            <path d="M899.2 736c-46.4 80-254.4 38.4-467.2-84.8S76.8 368 124.8 288s254.4-38.4 467.2 84.8S947.2 656 899.2 736z m-27.2-16c33.6-57.6-97.6-203.2-296-318.4S184 246.4 152 304 249.6 507.2 448 622.4s392 155.2 424 97.6z" fill="#050D42"/>
+            <path d="M512 592c-44.8 0-80-35.2-80-80s35.2-80 80-80 80 35.2 80 80-35.2 80-80 80zM272 312c-27.2 0-48-20.8-48-48s20.8-48 48-48 48 20.8 48 48-20.8 48-48 48zM416 880c-27.2 0-48-20.8-48-48s20.8-48 48-48 48 20.8 48 48-20.8 48-48 48z m448-432c-27.2 0-48-20.8-48-48s20.8-48 48-48 48 20.8 48 48-20.8 48-48 48z" fill="#2F4BFF"/>
+        </svg>
+        <h2>دك نخدمو <span>وندزولك</span></h2>
+    </div>
+    <div class="admin-info">
+        <span class="admin-badge"><i class="fas fa-circle"></i> مدير</span>
+        <button class="logout-btn" onclick="window.location.href='index.html'">
+            <i class="fas fa-sign-out-alt"></i> خروج
+        </button>
+    </div>
+</header>
+
+<!-- ===== الإحصائيات ===== -->
+<section class="stats" id="statsContainer">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+        <div class="stat-info"><h3 id="totalUsers">0</h3><p>إجمالي المستخدمين</p></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
+        <div class="stat-info"><h3 id="activeUsers">0</h3><p>نشطون</p></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow"><i class="fas fa-user-clock"></i></div>
+        <div class="stat-info"><h3 id="inactiveUsers">0</h3><p>غير نشطون</p></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple"><i class="fas fa-calendar-day"></i></div>
+        <div class="stat-info"><h3 id="todayUsers">0</h3><p>تسجيل اليوم</p></div>
+    </div>
+</section>
+
+<!-- ===== الجدول ===== -->
+<section class="table-container">
+    <div class="table-header">
+        <div class="left-side">
+            <h3><i class="fas fa-list-ul"></i> قائمة المستخدمين</h3>
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="بحث..." id="searchInput" onkeyup="searchTable()">
+            </div>
+        </div>
+        <button class="export-btn" onclick="exportAllPDF()">
+            <i class="fas fa-file-pdf"></i> تصدير الكل PDF
+        </button>
+    </div>
+
+    <div class="table-wrap">
+        <div id="loadingMessage" class="loading-message">
+            <i class="fas fa-spinner fa-spin"></i>
+            جاري تحميل البيانات...
+        </div>
+        <table id="userTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>الاسم</th>
+                    <th>اللقب</th>
+                    <th>البريد</th>
+                    <th>الهاتف</th>
+                    <th>فيسبوك</th>
+                    <th>إنستغرام</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</section>
+
+<!-- ===== حاوية PDF المؤقتة ===== -->
+<div id="pdfTempContainer"></div>
+
+<!-- ===== نافذة المعاينة ===== -->
+<div class="preview-overlay" id="previewOverlay">
+    <div class="preview-box">
+        <button class="close-preview" onclick="closePreview()"><i class="fas fa-times"></i></button>
+        <div class="preview-title">📄 معاينة <span>PDF</span></div>
+        <div id="previewContent"></div>
+        <div class="preview-actions">
+            <button class="download-pdf" onclick="downloadFromPreview()"><i class="fas fa-download"></i> تحميل PDF</button>
+            <button class="close-preview-btn" onclick="closePreview()"><i class="fas fa-times"></i> إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    //  تهيئة Firebase
+    // ============================================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyCuMqnCjFcbgiYlCDq22Zs4xgDsbEsc7X0",
+        authDomain: "gsbsb-c9ce4.firebaseapp.com",
+        databaseURL: "https://gsbsb-c9ce4-default-rtdb.firebaseio.com",
+        projectId: "gsbsb-c9ce4",
+        storageBucket: "gsbsb-c9ce4.firebasestorage.app",
+        messagingSenderId: "678819062750",
+        appId: "1:678819062750:web:1ea624a642fcd61855334f",
+        measurementId: "G-2RPW0DMLCY"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // ============================================================
+    //  متغيرات
+    // ============================================================
+    let usersList = [];
+    let currentPreviewData = null;
+
+    // ============================================================
+    //  جلب المستخدمين
+    // ============================================================
+    function loadUsers() {
+        const loading = document.getElementById('loadingMessage');
+        const table = document.getElementById('userTable');
+        
+        database.ref('users').on('value', function(snapshot) {
+            const data = snapshot.val();
+            usersList = [];
+            if (data) {
+                Object.keys(data).forEach((key) => {
+                    const user = data[key];
+                    user.id = key;
+                    usersList.push(user);
+                });
+            }
+            loading.style.display = 'none';
+            table.style.display = '';
+            updateStats();
+            renderTable();
+        }, function(error) {
+            loading.innerHTML = '<i class="fas fa-exclamation-circle" style="color:#dc2626;"></i> حدث خطأ في تحميل البيانات';
+        });
+    }
+
+    function updateStats() {
+        const total = usersList.length;
+        const active = usersList.filter(u => u.status === 'نشط').length;
+        const inactive = usersList.filter(u => u.status === 'غير نشط').length;
+        const today = new Date().toISOString().split('T')[0];
+        const todayCount = usersList.filter(u => u.registeredAt && u.registeredAt.split('T')[0] === today).length;
+
+        document.getElementById('totalUsers').textContent = total;
+        document.getElementById('activeUsers').textContent = active;
+        document.getElementById('inactiveUsers').textContent = inactive;
+        document.getElementById('todayUsers').textContent = todayCount;
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        
+        if (usersList.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:40px;color:#6b7a99;"><i class="fas fa-inbox" style="font-size:30px;display:block;margin-bottom:10px;"></i>لا يوجد مستخدمين مسجلين</td></tr>`;
+            return;
+        }
+
+        usersList.forEach((user, index) => {
+            const isActive = user.status === 'نشط';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${user.firstName || ''}</td>
+                <td>${user.lastName || ''}</td>
+                <td>${user.email || ''}</td>
+                <td>${user.phone || ''}</td>
+                <td>${user.facebook || '-'}</td>
+                <td>${user.instagram || '-'}</td>
+                <td><span class="status ${isActive ? 'active' : 'inactive'}"><i class="fas fa-circle"></i> ${user.status || 'غير نشط'}</span></td>
+                <td>
+                    <div class="actions">
+                        <button class="edit" onclick="editUser('${user.id}')"><i class="fas fa-edit"></i></button>
+                        <button class="delete" onclick="deleteUser('${user.id}')"><i class="fas fa-trash"></i></button>
+                        <button class="preview" onclick="previewPDF('${user.id}')"><i class="fas fa-eye"></i></button>
+                        <button class="pdf" onclick="exportUserPDF(this, '${user.id}')"><i class="fas fa-file-pdf"></i> PDF</button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function searchTable() {
+        const input = document.getElementById('searchInput');
+        const filter = input.value.toLowerCase();
+        const rows = document.getElementById('tableBody').getElementsByTagName('tr');
+        for (let i = 0; i < rows.length; i++) {
+            const cells = rows[i].getElementsByTagName('td');
+            let found = false;
+            for (let j = 0; j < cells.length - 1; j++) {
+                if (cells[j].textContent.toLowerCase().includes(filter)) { found = true; break; }
+            }
+            rows[i].style.display = found ? '' : 'none';
+        }
+    }
+
+    function deleteUser(userId) {
+        if (confirm('هل أنت متأكد من حذف هذا المستخدم؟')) {
+            database.ref('users/' + userId).remove()
+                .then(() => showNotification('✅ تم الحذف بنجاح', 'success'))
+                .catch((error) => showNotification('❌ خطأ: ' + error.message, 'error'));
+        }
+    }
+
+    function editUser(userId) {
+        const user = usersList.find(u => u.id === userId);
+        if (!user) return;
+        const newFirstName = prompt('الاسم:', user.firstName || '');
+        if (newFirstName === null) return;
+        const newLastName = prompt('اللقب:', user.lastName || '');
+        if (newLastName === null) return;
+        const newEmail = prompt('البريد:', user.email || '');
+        if (newEmail === null) return;
+        const newPhone = prompt('الهاتف:', user.phone || '');
+        if (newPhone === null) return;
+        
+        database.ref('users/' + userId).update({
+            firstName: newFirstName.trim() || user.firstName,
+            lastName: newLastName.trim() || user.lastName,
+            email: newEmail.trim() || user.email,
+            phone: newPhone.trim() || user.phone
+        }).then(() => showNotification('✅ تم التعديل بنجاح', 'success'))
+          .catch((error) => showNotification('❌ خطأ: ' + error.message, 'error'));
+    }
+
+    function showNotification(text, type) {
+        const existing = document.querySelector('.custom-notification');
+        if (existing) existing.remove();
+        const notif = document.createElement('div');
+        notif.className = 'custom-notification';
+        notif.style.cssText = `
+            background: ${type === 'success' ? '#dcfce7' : '#fee2e2'};
+            color: ${type === 'success' ? '#16a34a' : '#dc2626'};
+            border: 1px solid ${type === 'success' ? '#86efac' : '#fecaca'};
+        `;
+        notif.textContent = text;
+        document.body.appendChild(notif);
+        setTimeout(() => { notif.style.opacity = '0'; notif.style.transition = '0.4s'; setTimeout(() => notif.remove(), 400); }, 3500);
+    }
+
+    // ============================================================
+    //  ===== دوال PDF المصححة بالكامل =====
+    // ============================================================
+
+    /**
+     * بناء بطاقة PDF بتنسيق احترافي
+     * تستغل كامل عرض الصفحة بدون فراغات كبيرة
+     */
+    function buildPDFCardHTML(user) {
+        const isActive = user.status === 'نشط';
+        const statusClass = isActive ? 'active' : 'inactive';
+        const statusText = user.status || 'غير نشط';
+        const fullName = (user.firstName || '') + ' ' + (user.lastName || '');
+        
+        return `
+            <div class="pdf-wrapper">
+                <div class="pdf-card">
+                    <!-- رأس البطاقة -->
+                    <div class="pdf-header">
+                        <div class="pdf-logo">
+                            <svg width="60" height="60" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#000000">
+                                <path d="M512 960c-92.8 0-160-200-160-448S419.2 64 512 64s160 200 160 448-67.2 448-160 448z m0-32c65.6 0 128-185.6 128-416S577.6 96 512 96s-128 185.6-128 416 62.4 416 128 416z" fill="#050D42"/>
+                                <path d="M124.8 736c-48-80 92.8-238.4 307.2-363.2S852.8 208 899.2 288 806.4 526.4 592 651.2 171.2 816 124.8 736z m27.2-16c33.6 57.6 225.6 17.6 424-97.6S905.6 361.6 872 304 646.4 286.4 448 401.6 118.4 662.4 152 720z" fill="#050D42"/>
+                                <path d="M899.2 736c-46.4 80-254.4 38.4-467.2-84.8S76.8 368 124.8 288s254.4-38.4 467.2 84.8S947.2 656 899.2 736z m-27.2-16c33.6-57.6-97.6-203.2-296-318.4S184 246.4 152 304 249.6 507.2 448 622.4s392 155.2 424 97.6z" fill="#050D42"/>
+                                <path d="M512 592c-44.8 0-80-35.2-80-80s35.2-80 80-80 80 35.2 80 80-35.2 80-80 80zM272 312c-27.2 0-48-20.8-48-48s20.8-48 48-48 48 20.8 48 48-20.8 48-48 48zM416 880c-27.2 0-48-20.8-48-48s20.8-48 48-48 48 20.8 48 48-20.8 48-48 48z m448-432c-27.2 0-48-20.8-48-48s20.8-48 48-48 48 20.8 48 48-20.8 48-48 48z" fill="#2F4BFF"/>
+                            </svg>
+                        </div>
+                        <h2>دك نخدمو <span>وندزولك</span></h2>
+                        <p>SPIDER T</p>
+                    </div>
+
+                    <!-- الصورة الرمزية -->
+                    <div class="pdf-avatar">
+                        <div class="avatar-circle">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3>${fullName}</h3>
+                        <span class="pdf-status ${statusClass}">${statusText}</span>
+                    </div>
+
+                    <!-- معلومات المستخدم -->
+                    <div class="pdf-info">
+                        <table>
+                            <tr><td class="label">الاسم</td><td class="value">${user.firstName || ''}</td></tr>
+                            <tr><td class="label">اللقب</td><td class="value">${user.lastName || ''}</td></tr>
+                            <tr><td class="label">البريد الإلكتروني</td><td class="value">${user.email || ''}</td></tr>
+                            <tr><td class="label">رقم الهاتف</td><td class="value">${user.phone || ''}</td></tr>
+                            <tr><td class="label">اسم الملف</td><td class="value">${user.fileName || ''}</td></tr>
+                        </table>
+                    </div>
+
+                    <!-- روابط التواصل -->
+                    <div class="pdf-social">
+                        <span class="social-item">
+                            <i class="fab fa-facebook"></i> ${user.facebook || '-'}
+                        </span>
+                        <span class="social-item">
+                            <i class="fab fa-instagram"></i> ${user.instagram || '-'}
+                        </span>
+                    </div>
+
+                    <!-- تذييل -->
+                    <div class="pdf-footer">
+                        <i class="fas fa-spider"></i> تم التصدير بتاريخ ${new Date().toLocaleDateString('ar-DZ')}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * تصدير PDF لمستخدم واحد
+     * يلتقط العنصر .pdf-card فقط وليس الحاوية بالكامل
+     */
+    function exportUserPDF(btn, userId) {
+        const user = usersList.find(u => u.id === userId);
+        if (!user) {
+            showNotification('❌ المستخدم غير موجود', 'error');
+            return;
+        }
+        
+        btn.classList.add('loading');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        
+        const container = document.getElementById('pdfTempContainer');
+        container.innerHTML = buildPDFCardHTML(user);
+        container.classList.add('visible');
+        
+        // انتظار تحميل العناصر
+        setTimeout(() => {
+            // نبحث عن البطاقة داخل الحاوية
+            const cardElement = container.querySelector('.pdf-card');
+            if (!cardElement) {
+                console.error('لم يتم العثور على .pdf-card');
+                btn.classList.remove('loading');
+                btn.innerHTML = '<i class="fas fa-file-pdf"></i> PDF';
+                container.classList.remove('visible');
+                container.innerHTML = '';
+                showNotification('❌ خطأ في إنشاء البطاقة', 'error');
+                return;
+            }
+
+            const opt = {
+                margin: [10, 10, 10, 10],
+                filename: `${user.firstName || ''}_${user.lastName || ''}_SPIDER_T.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2.5,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    allowTaint: true,
+                    width: cardElement.scrollWidth,
+                    height: cardElement.scrollHeight
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            // نمرر البطاقة مباشرة وليس الحاوية
+            html2pdf().set(opt).from(cardElement).save()
+                .then(() => {
+                    btn.classList.remove('loading');
+                    btn.innerHTML = '<i class="fas fa-file-pdf"></i> PDF';
+                    container.classList.remove('visible');
+                    container.innerHTML = '';
+                    showNotification('✅ تم تصدير PDF بنجاح', 'success');
+                })
+                .catch((err) => {
+                    console.error('خطأ في التصدير:', err);
+                    btn.classList.remove('loading');
+                    btn.innerHTML = '<i class="fas fa-file-pdf"></i> PDF';
+                    container.classList.remove('visible');
+                    container.innerHTML = '';
+                    showNotification('❌ حدث خطأ في التصدير: ' + err.message, 'error');
+                });
+        }, 600);
+    }
+
+    /**
+     * تصدير كل المستخدمين
+     * كل مستخدم في صفحة منفصلة
+     */
+    function exportAllPDF() {
+        if (usersList.length === 0) {
+            showNotification('لا يوجد مستخدمين للتصدير', 'error');
+            return;
+        }
+        
+        const btn = document.querySelector('.export-btn');
+        btn.classList.add('loading');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التصدير...';
+        
+        // بناء كل البطاقات مع page-break
+        let allCardsHTML = '';
+        usersList.forEach((user, index) => {
+            allCardsHTML += buildPDFCardHTML(user);
+            if (index < usersList.length - 1) {
+                // إضافة فاصل صفحات بين كل مستخدم
+                allCardsHTML += `
+                    <div style="page-break-after: always; height: 20px; background: transparent;"></div>
+                `;
+            }
+        });
+        
+        const container = document.getElementById('pdfTempContainer');
+        container.innerHTML = allCardsHTML;
+        container.classList.add('visible');
+        
+        setTimeout(() => {
+            // نبحث عن جميع البطاقات
+            const cardElements = container.querySelectorAll('.pdf-card');
+            if (cardElements.length === 0) {
+                console.error('لم يتم العثور على بطاقات');
+                btn.classList.remove('loading');
+                btn.innerHTML = '<i class="fas fa-file-pdf"></i> تصدير الكل PDF';
+                container.classList.remove('visible');
+                container.innerHTML = '';
+                showNotification('❌ خطأ في إنشاء البطاقات', 'error');
+                return;
+            }
+
+            // نلف البطاقات في حاوية واحدة للتصدير
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = 'background: #ffffff; padding: 10px;';
+            cardElements.forEach((card, index) => {
+                const clone = card.cloneNode(true);
+                wrapper.appendChild(clone);
+                if (index < cardElements.length - 1) {
+                    const breakDiv = document.createElement('div');
+                    breakDiv.style.cssText = 'page-break-after: always; height: 1px;';
+                    wrapper.appendChild(breakDiv);
+                }
+            });
+
+            // نضيف الـ wrapper للحاوية
+            container.innerHTML = '';
+            container.appendChild(wrapper);
+            container.classList.add('visible');
+
+            const opt = {
+                margin: [10, 10, 10, 10],
+                filename: `جميع_المستخدمين_SPIDER_T.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2.5,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    allowTaint: true
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                },
+                pagebreak: { mode: ['css', 'legacy'] }
+            };
+
+            html2pdf().set(opt).from(wrapper).save()
+                .then(() => {
+                    btn.classList.remove('loading');
+                    btn.innerHTML = '<i class="fas fa-file-pdf"></i> تصدير الكل PDF';
+                    container.classList.remove('visible');
+                    container.innerHTML = '';
+                    showNotification('✅ تم تصدير جميع المستخدمين', 'success');
+                })
+                .catch((err) => {
+                    console.error('خطأ في التصدير:', err);
+                    btn.classList.remove('loading');
+                    btn.innerHTML = '<i class="fas fa-file-pdf"></i> تصدير الكل PDF';
+                    container.classList.remove('visible');
+                    container.innerHTML = '';
+                    showNotification('❌ حدث خطأ في التصدير: ' + err.message, 'error');
+                });
+        }, 800);
+    }
+
+    // ===== معاينة PDF =====
+    function previewPDF(userId) {
+        const user = usersList.find(u => u.id === userId);
+        if (!user) return;
+        currentPreviewData = user;
+        document.getElementById('previewContent').innerHTML = buildPDFCardHTML(user);
+        document.getElementById('previewOverlay').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closePreview() {
+        document.getElementById('previewOverlay').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    function downloadFromPreview() {
+        if (!currentPreviewData) {
+            showNotification('❌ لا توجد بيانات للمعاينة', 'error');
+            return;
+        }
+        closePreview();
+        const user = currentPreviewData;
+        
+        // البحث عن زر PDF للمستخدم
+        const btns = document.querySelectorAll('.pdf');
+        for (let btn of btns) {
+            const row = btn.closest('tr');
+            if (row) {
+                const cells = row.querySelectorAll('td');
+                if (cells.length > 1) {
+                    const firstName = cells[1].textContent.trim();
+                    const lastName = cells[2].textContent.trim();
+                    if (firstName === user.firstName && lastName === user.lastName) {
+                        exportUserPDF(btn, user.id);
+                        return;
+                    }
+                }
+            }
+        }
+        
+        // تصدير مباشر إذا لم يتم العثور على الزر
+        exportPDFCardDirect(user);
+    }
+
+    function exportPDFCardDirect(user) {
+        const container = document.getElementById('pdfTempContainer');
+        container.innerHTML = buildPDFCardHTML(user);
+        container.classList.add('visible');
+        
+        setTimeout(() => {
+            const cardElement = container.querySelector('.pdf-card');
+            if (!cardElement) {
+                container.classList.remove('visible');
+                container.innerHTML = '';
+                showNotification('❌ خطأ في إنشاء البطاقة', 'error');
+                return;
+            }
+
+            const opt = {
+                margin: [10, 10, 10, 10],
+                filename: `${user.firstName || ''}_${user.lastName || ''}_SPIDER_T.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2.5,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    allowTaint: true
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                }
+            };
+
+            html2pdf().set(opt).from(cardElement).save()
+                .then(() => {
+                    container.classList.remove('visible');
+                    container.innerHTML = '';
+                    showNotification('✅ تم تصدير PDF بنجاح', 'success');
+                })
+                .catch((err) => {
+                    console.error('خطأ في التصدير:', err);
+                    container.classList.remove('visible');
+                    container.innerHTML = '';
+                    showNotification('❌ حدث خطأ في التصدير: ' + err.message, 'error');
+                });
+        }, 600);
+    }
+
+    // ===== إغلاق المعاينة بالضغط خارج النافذة =====
+    document.getElementById('previewOverlay').addEventListener('click', function(e) {
+        if (e.target === this) closePreview();
+    });
+
+    // ============================================================
+    //  تحميل البيانات عند فتح الصفحة
+    // ============================================================
+    window.onload = function() {
+        loadUsers();
+    };
+</script>
+
+</body>
+</html>
